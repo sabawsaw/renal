@@ -1,0 +1,366 @@
+<index html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>50-Question Renal Diseases Master Quiz</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the app */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ebf4ff; /* Light, cool blue background */
+        }
+        /* Style for the question options (radio buttons) */
+        .option-label input[type="radio"]:checked + span {
+            border-color: #3b82f6; /* Blue border when selected */
+            background-color: #e0f2fe;
+        }
+        .correct-answer {
+            background-color: #d1fae5; /* Light green for correct */
+            border-color: #10b981 !important;
+            font-weight: 600;
+        }
+        .wrong-answer {
+            background-color: #fee2e2; /* Light red for incorrect */
+            border-color: #ef4444 !important;
+        }
+        .question-block {
+            scroll-margin-top: 120px; /* Offset for smooth scrolling */
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8 flex justify-center items-start">
+
+    <div id="quiz-container" class="w-full max-w-4xl bg-white shadow-2xl rounded-xl p-6 sm:p-10 my-8">
+        <!-- Title and Introduction (Sticky Header) -->
+        <header class="mb-8 text-center border-b pb-4 sticky top-0 bg-white z-10 rounded-t-xl shadow-lg p-4">
+            <h1 class="text-3xl font-extrabold text-blue-700">Renal Diseases Master Quiz</h1>
+            <p class="mt-2 text-gray-600">50 questions on UTIs, Glomerulonephritis, CKD, and management.</p>
+
+            <!-- Instant Score Display -->
+            <div class="mt-4 text-xl font-bold">
+                Score: <span id="current-score" class="text-blue-600">0</span> / 50
+            </div>
+        </header>
+
+        <!-- Quiz Questions Area -->
+        <form id="quiz-form" class="space-y-4 mb-8">
+            <!-- Questions will be rendered here by JavaScript -->
+        </form>
+
+        <!-- Final Results Button -->
+        <div class="flex justify-center sticky bottom-0 bg-white p-4 border-t border-gray-200 rounded-b-xl shadow-lg">
+            <button id="submit-btn" type="button" onclick="displayFinalResults()"
+                    class="w-full sm:w-auto px-10 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition duration-300 transform hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-blue-300 active:bg-blue-800">
+                Show Final Results
+            </button>
+        </div>
+
+        <!-- Feedback and Results Area -->
+        <div id="results-area" class="mt-8 pt-6 border-t border-gray-200 hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Final Results Summary</h2>
+            <p id="score-display" class="text-center text-xl font-semibold mb-6"></p>
+
+            <div class="flex justify-center">
+                <button onclick="resetQuiz()"
+                        class="px-6 py-2 bg-green-600 text-white font-semibold rounded-lg shadow-md hover:bg-green-700 transition duration-300">
+                    Start New Quiz
+                </button>
+            </div>
+            <p id="incomplete-message" class="text-center text-red-500 mt-4 hidden">You still have questions unanswered!</p>
+        </div>
+    </div>
+
+    <script>
+        // Global state for instant scoring
+        let currentScore = 0;
+        const totalQuestions = 50;
+        let answeredQuestions = new Set();
+
+        const quizData = [
+            // --- SECTION 1: UTIs & Pyelonephritis (10 Q) ---
+            { q: "1. Which microorganism is the most common cause of Urinary Tract Infections (UTIs)?", ans: "Escherichia coli" },
+            { q: "2. A lower UTI typically involves an infection in the:", ans: "Cystitis (bladder)" },
+            { q: "3. An upper UTI, such as Pyelonephritis, involves an infection in the:", ans: "Pyelonephritis (kidneys)" },
+            { q: "4. What is the primary route for bacteria gaining entry to the urinary tract?", ans: "Ascending route" },
+            { q: "5. A UTI associated with urologic abnormalities or catheterization is classified as:", ans: "Complicated UTI" },
+            { q: "6. The primary symptom of a lower UTI, meaning painful urination, is known as:", ans: "Dysuria" },
+            { q: "7. Which key symptom often differentiates upper UTI (Pyelonephritis) from lower UTI?", ans: "Flank pain" },
+            { q: "8. A systemic symptom indicating Pyelonephritis that requires prompt treatment is:", ans: "Fever and chills" },
+            { q: "9. What risk factor involves the incomplete emptying of the bladder?", ans: "Urinary stasis" },
+            { q: "10. The priority nursing intervention for a patient with acute Pyelonephritis due to systemic illness is:", ans: "Administer IV antibiotics and fluids" },
+
+            // --- SECTION 2: Glomerulonephritis & Nephrotic Syndrome (10 Q) ---
+            { q: "11. A common preceding infection leading to Acute Glomerulonephritis (AGN) is:", ans: "Group A Beta-Hemolytic Streptococcus (Strep Throat)" },
+            { q: "12. The characteristic urinary finding in Glomerulonephritis due to damaged capillary loops is:", ans: "Hematuria" },
+            { q: "13. The hallmark clinical manifestation of Nephrotic Syndrome is:", ans: "Massive Proteinuria ($> 3.5\\ g/day$)" },
+            { q: "14. Glomerulonephritis causes the retention of water and sodium, leading to:", ans: "Edema and Hypertension" },
+            { q: "15. The management for Edema in Nephrotic Syndrome often involves:", ans: "Diuretics and Albumin" },
+            { q: "16. A major complication associated with Nephrotic Syndrome due to loss of anti-coagulation proteins is:", ans: "Hypercoagulability/Thromboembolism" },
+            { q: "17. What is a hallmark of Chronic Glomerulonephritis (CGN) often seen on diagnostics?", ans: "Shrunken, scarred kidneys" },
+            { q: "18. What lab finding is expected in AGN due to fluid retention and impaired GFR?", ans: "Decreased Urine Output (Oliguria)" },
+            { q: "19. The management for the inflammatory response in Nephrotic Syndrome often includes:", ans: "Corticosteroids" },
+            { q: "20. What specific protein is lost in massive amounts in Nephrotic Syndrome, leading to low serum levels?", ans: "Albumin" },
+
+            // --- SECTION 3: Nephrosclerosis & Renal Stones (10 Q) ---
+            { q: "21. Nephrosclerosis, hardening of the renal arteries, is primarily caused by:", ans: "Chronic Hypertension" },
+            { q: "22. The characteristic finding of Nephrosclerosis on pathology is:", ans: "Hardening/Sclerosis of renal arteries" },
+            { q: "23. A major, modifiable risk factor for developing renal calculi (stones) is:", ans: "Dehydration/Low fluid intake" },
+            { q: "24. What is the most common type of renal stone?", ans: "Calcium Oxalate" },
+            { q: "25. The classic symptom of a renal stone obstructing the ureter is known as:", ans: "Excruciating Flank Pain (Renal Colic)" },
+            { q: "26. What is the management priority for a patient presenting with acute renal colic?", ans: "Pain management (Opioids/NSAIDs)" },
+            { q: "27. The non-pharmacological treatment that uses shock waves to break up stones is:", ans: "Lithotripsy" },
+            { q: "28. What type of stones are related to chronic UTIs (Magnesium ammonium phosphate)?", ans: "Struvite stones" },
+            { q: "29. Which class of diuretics is used to prevent future Calcium Oxalate stones by decreasing calcium excretion?", ans: "Thiazide diuretics" },
+            { q: "30. The nurse's primary role in managing a patient post-lithotripsy is to:", ans: "Strain all urine" },
+
+            // --- SECTION 4: Chronic Kidney Disease (CKD) Pathophysiology (10 Q) ---
+            { q: "31. The primary criterion for diagnosing Chronic Kidney Disease (CKD) is kidney damage or GFR $<60\ mL/min$ for a minimum of:", ans: "$\ge 3\ months$" },
+            { q: "32. The term for the end-stage clinical syndrome of severe kidney failure with systemic symptoms is:", ans: "Uremia/End-Stage Renal Disease (ESRD)" },
+            { q: "33. What is the major consequence of decreased Erythropoietin production in CKD?", ans: "Anemia" },
+            { q: "34. Which electrolyte is commonly elevated in CKD due to impaired renal excretion?", ans: "Potassium (Hyperkalemia)" },
+            { q: "35. The term for the calcium-phosphorus imbalance leading to fragile bones in CKD is:", ans: "Renal Osteodystrophy" },
+            { q: "36. The accumulation of urea and other nitrogenous wastes in the blood is termed:", ans: "Azotemia" },
+            { q: "37. The consequence of CKD on the acid-base balance is typically:", ans: "Metabolic Acidosis" },
+            { q: "38. The dermatologic sign of urea crystals depositing on the skin in severe CKD is called:", ans: "Uremic Frost" },
+            { q: "39. The primary cardiovascular complication of CKD is:", ans: "Hypertension and Fluid Overload" },
+            { q: "40. Which class of medication is often used to protect the kidneys in early CKD (especially with diabetes/hypertension)?", ans: "ACE Inhibitors/ARBs" },
+
+            // --- SECTION 5: CKD Management & Nursing Care (10 Q) ---
+            { q: "41. What is the medical treatment for Hyperphosphatemia in CKD that must be taken with meals?", ans: "Phosphate Binders" },
+            { q: "42. Which key nutritional recommendation is made for protein intake in non-dialysis CKD patients?", ans: "Protein restriction" },
+            { q: "43. The primary reason for administering Vitamin D (Calcitriol) to CKD patients is:", ans: "To treat hypocalcemia and reduce PTH" },
+            { q: "44. The nursing diagnosis *Risk for Decreased Cardiac Output* in CKD is often related to:", ans: "Electrolyte imbalance (Hyperkalemia/Hypocalcemia)" },
+            { q: "45. The common renal replacement therapy used for long-term treatment of ESRD is:", ans: "Dialysis (Hemodialysis or Peritoneal)" },
+            { q: "46. Which dietary component is restricted to help control hypertension and fluid overload in CKD?", ans: "Sodium" },
+            { q: "47. The arteriovenous (AV) fistula/graft is primarily used for access in which type of dialysis?", ans: "Hemodialysis" },
+            { q: "48. The nursing diagnosis *Risk for Impaired Skin Integrity* in CKD is related to:", ans: "Pruritus (itching) and Uremic Frost" },
+            { q: "49. Why is the nursing diagnosis *Activity Intolerance* common in CKD?", ans: "Anemia and Fatigue" },
+            { q: "50. What is a key adverse effect of iron supplements often prescribed for anemia in CKD patients?", ans: "Constipation/Dark stools" }
+        ];
+
+        const quizForm = document.getElementById('quiz-form');
+        const scoreDisplayElement = document.getElementById('current-score');
+        const resultsArea = document.getElementById('results-area');
+        const scoreFinalDisplay = document.getElementById('score-display');
+        const incompleteMessage = document.getElementById('incomplete-message');
+
+        /**
+         * Generates four randomized, but distinct, options for a given question.
+         * @param {string} correctAnswer - The correct answer.
+         * @returns {string[]} An array of four options.
+         */
+        function generateOptions(correctAnswer) {
+            const allPossibleAnswers = [
+                "Escherichia coli", "Klebsiella pneumoniae", "Pseudomonas aeruginosa", "Staphylococcus aureus",
+                "Cystitis (bladder)", "Urethritis (urethra)", "Prostatitis (prostate)", "Pyelonephritis (kidneys)",
+                "Descending route", "Lymphatic spread", "Hematogenous route", "Ascending route",
+                "Uncomplicated UTI", "Recurrent UTI", "Complicated UTI", "Asymptomatic bacteriuria",
+                "Dysuria", "Hematuria", "Urinary frequency", "Suprapubic pain",
+                "Flank pain", "Nocturia", "Urinary incontinence", "Polyuria",
+                "Fever and chills", "Clear urine", "Weight gain", "Bradycardia",
+                "Urinary stasis", "High fluid intake", "Lack of sexual activity", "Obesity",
+                "Administer IV antibiotics and fluids", "Apply warm packs to the abdomen", "Restrict fluids", "Insert foley catheter immediately",
+                "Group A Beta-Hemolytic Streptococcus (Strep Throat)", "Staphylococcus epidermidis", "Hepatitis C", "Tuberculosis",
+                "Hematuria", "Isosthenuria", "Glucosuria", "Ketonuria",
+                "Massive Proteinuria ($> 3.5\\ g/day$)", "Hypoglycemia", "Hypotension", "Hypernatremia",
+                "Edema and Hypertension", "Severe Hypokalemia", "Polycythemia", "Hypoglycemia",
+                "Diuretics and Albumin", "High-dose antibiotics", "Vasopressors", "Dialysis",
+                "Hypercoagulability/Thromboembolism", "Aplastic Anemia", "Hypotension", "Metabolic Alkalosis",
+                "Shrunken, scarred kidneys", "Massively enlarged kidneys", "Kidney cysts", "Normal kidney size",
+                "Decreased Urine Output (Oliguria)", "Increased Urine Output (Polyuria)", "Low specific gravity", "Hypercalcemia",
+                "Corticosteroids", "Insulin", "Iron Supplements", "Phosphate Binders",
+                "Albumin", "Creatinine", "Urea", "Globulin",
+                "Chronic Hypertension", "Acute pyelonephritis", "Diabetes Insipidus", "Kidney trauma",
+                "Hardening/Sclerosis of renal arteries", "Glomerular basement membrane thickening", "Cyst formation", "Tubular necrosis",
+                "Dehydration/Low fluid intake", "High meat consumption", "Frequent urination", "High potassium diet",
+                "Calcium Oxalate", "Uric Acid", "Cystine", "Struvite stones",
+                "Excruciating Flank Pain (Renal Colic)", "Painless Hematuria", "Fever and nausea", "Dysuria only",
+                "Pain management (Opioids/NSAIDs)", "Insertion of AV fistula", "Immediate lithotripsy", "Protein restriction",
+                "Lithotripsy", "Nephrectomy", "Pyelotomy", "Fasciotomy",
+                "Struvite stones", "Calcium Phosphate", "Silica stones", "Bilirubin stones",
+                "Thiazide diuretics", "Loop diuretics", "Potassium-sparing diuretics", "ACE Inhibitors",
+                "Strain all urine", "Monitor for fever only", "Encourage high protein intake", "Restrict fluid intake",
+                "Kidney damage or GFR $<60\\ mL/min$ for $\\ge 3\\ months$", "GFR $<30\\ mL/min$ for $\\ge 1\\ month$", "BUN $> 50$ for $\\ge 6\\ months$", "Proteinuria for $\\ge 1\\ year$",
+                "Uremia/End-Stage Renal Disease (ESRD)", "Acute Kidney Injury (AKI)", "Nephrolithiasis", "Rhabdomyolysis",
+                "Anemia", "Polycythemia", "Leukocytosis", "Thrombocytosis",
+                "Potassium (Hyperkalemia)", "Sodium (Hypernatremia)", "Chloride (Hyperchloremia)", "Magnesium (Hypomagnesemia)",
+                "Renal Osteodystrophy", "Gout", "Osteoarthritis", "Fibromyalgia",
+                "Azotemia", "Uremia", "Oliguria", "Anuria",
+                "Metabolic Acidosis", "Respiratory Acidosis", "Metabolic Alkalosis", "Respiratory Alkalosis",
+                "Uremic Frost", "Jaundice", "Petechiae", "Butterfly rash",
+                "Hypertension and Fluid Overload", "Severe Hypotension", "Tachycardia", "Ventricular Fibrillation",
+                "ACE Inhibitors/ARBs", "Beta-blockers", "Calcium Channel Blockers", "Alpha-blockers",
+                "Phosphate Binders", "Vitamin D supplements", "Potassium Binders", "Loop Diuretics",
+                "Protein restriction", "High-protein diet", "High-fat diet", "Carbohydrate restriction",
+                "To treat hypocalcemia and reduce PTH", "To boost red blood cell production", "To improve immune function", "To lower blood pressure",
+                "Electrolyte imbalance (Hyperkalemia/Hypocalcemia)", "Hypotension", "Hypoglycemia", "Hyponatremia",
+                "Dialysis (Hemodialysis or Peritoneal)", "Continuous Renal Replacement Therapy (CRRT)", "Plasmapheresis", "Blood Transfusion",
+                "Sodium", "Phosphorus", "Potassium", "Water",
+                "Hemodialysis", "Peritoneal Dialysis", "CRRT", "Plasmapheresis",
+                "Pruritus (itching) and Uremic Frost", "Peripheral neuropathy", "Anemia", "Hypotension",
+                "Anemia and Fatigue", "Hyperactivity", "High caloric intake", "Fluid restriction",
+                "Constipation/Dark stools", "Diarrhea", "Hypertension", "Dizziness"
+            ];
+
+            let options = new Set();
+            options.add(correctAnswer);
+
+            // Add three unique incorrect options
+            while (options.size < 4) {
+                const randomIndex = Math.floor(Math.random() * allPossibleAnswers.length);
+                const potentialOption = allPossibleAnswers[randomIndex];
+                // Only add if it's not the correct answer AND not already in the set
+                if (!options.has(potentialOption)) {
+                    options.add(potentialOption);
+                }
+            }
+
+            // Convert set to array and shuffle
+            let optionsArray = Array.from(options);
+            for (let i = optionsArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [optionsArray[i], optionsArray[j]] = [optionsArray[j], optionsArray[i]];
+            }
+            return optionsArray;
+        }
+
+        /**
+         * Provides instant feedback, updates the score, and locks the question.
+         * @param {number} qIndex - The index of the question in quizData.
+         * @param {string} selectedValue - The value of the selected option.
+         */
+        function checkAnswer(qIndex, selectedValue) {
+            if (answeredQuestions.has(qIndex)) return; // Prevent double-checking
+
+            const correct = quizData[qIndex].ans;
+            const block = document.getElementById(`q-${qIndex}`);
+            const options = block.querySelectorAll('.option-label');
+            let isCorrect = (selectedValue === correct);
+
+            // 1. Give visual feedback
+            options.forEach(label => {
+                const span = label.querySelector('span');
+                const input = label.querySelector('input');
+                const optionValue = input.value;
+
+                // Highlight the correct answer
+                if (optionValue === correct) {
+                    span.classList.add('correct-answer');
+                }
+
+                // Highlight the selected answer if it's wrong
+                if (optionValue === selectedValue && !isCorrect) {
+                    span.classList.add('wrong-answer');
+                }
+
+                // 2. Lock the input
+                input.disabled = true;
+            });
+
+            // 3. Update score and track question state
+            if (isCorrect) {
+                currentScore++;
+            }
+            answeredQuestions.add(qIndex);
+
+            // 4. Update score display
+            scoreDisplayElement.textContent = currentScore;
+        }
+
+        /**
+         * Renders the quiz questions and options dynamically into the form.
+         */
+        function renderQuiz() {
+            quizForm.innerHTML = '';
+            currentScore = 0;
+            answeredQuestions.clear();
+            scoreDisplayElement.textContent = currentScore;
+
+            quizData.forEach((q, index) => {
+                const questionNumber = index + 1;
+                const options = generateOptions(q.ans);
+
+                const questionElement = document.createElement('div');
+                questionElement.className = 'question-block p-4 bg-white border border-gray-200 rounded-lg shadow-sm';
+                questionElement.setAttribute('data-q-index', index);
+                questionElement.id = `q-${index}`;
+
+                // Question Title
+                let html = `<p class="text-md font-semibold text-gray-800 mb-3">${q.q}</p>`;
+
+                // Options
+                html += '<div class="space-y-2">';
+                options.forEach((option, optionIndex) => {
+                    const radioId = `q${questionNumber}-opt${optionIndex}`;
+                    // Added onchange handler to call checkAnswer instantly
+                    html += `
+                        <label for="${radioId}" class="option-label flex items-center cursor-pointer">
+                            <input type="radio" id="${radioId}" name="question${index}" value="${option}" class="hidden"
+                                onchange="checkAnswer(${index}, this.value)">
+                            <span class="flex-grow p-2 border-2 border-gray-300 rounded-md transition duration-150 text-gray-700 hover:bg-gray-50">
+                                ${option}
+                            </span>
+                        </label>
+                    `;
+                });
+                html += '</div>';
+
+                questionElement.innerHTML = html;
+                quizForm.appendChild(questionElement);
+            });
+
+            resultsArea.classList.add('hidden');
+        }
+
+        /**
+         * Checks progress and displays the final results.
+         */
+        function displayFinalResults() {
+            const percentage = ((currentScore / totalQuestions) * 100).toFixed(0);
+
+            if (answeredQuestions.size < totalQuestions) {
+                incompleteMessage.classList.remove('hidden');
+                // Scroll to the first unanswered question if possible
+                for (let i = 0; i < totalQuestions; i++) {
+                    if (!answeredQuestions.has(i)) {
+                        document.getElementById(`q-${i}`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        break;
+                    }
+                }
+                return;
+            } else {
+                incompleteMessage.classList.add('hidden');
+            }
+
+            let feedbackMessage = '';
+            if (percentage >= 90) {
+                feedbackMessage = `<span class="text-green-600 font-bold">MASTERED! 💯</span> You finished with ${currentScore} out of ${totalQuestions} (${percentage}%). Excellent performance!`;
+            } else if (percentage >= 70) {
+                feedbackMessage = `<span class="text-amber-600 font-bold">Solid Effort! 💪</span> You finished with ${currentScore} out of ${totalQuestions} (${percentage}%). You've covered the critical ground!`;
+            } else {
+                feedbackMessage = `<span class="text-red-600 font-bold">Needs Review! 📚</span> You finished with ${currentScore} out of ${totalQuestions} (${percentage}%). Focus on the core concepts again.`;
+            }
+
+            scoreFinalDisplay.innerHTML = feedbackMessage;
+            resultsArea.classList.remove('hidden');
+            // Scroll to the results area
+            resultsArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        /**
+         * Resets the quiz state to allow the user to try again.
+         */
+        function resetQuiz() {
+            renderQuiz();
+            // Scroll to the top of the quiz
+            document.getElementById('quiz-container').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Initialize the quiz when the page loads
+        window.onload = renderQuiz;
+    </script>
+</body>
+</html>
